@@ -46,6 +46,115 @@
 
     /* ===== CONTENT ===== */
     .content{ padding:14px; }
+
+    /* ===== DONE LIST (HOTOVO) ===== */
+    .tab.done{
+      background:#616161;   /* tmavě šedá */
+      color:#fff;
+    }
+
+    .btn-grey-small{
+      width:auto;
+      padding:8px 10px;
+      border-radius:999px;
+      background:#616161;
+      color:#fff;
+      font-weight:900;
+      font-size:13px;
+      line-height:1;
+      cursor:pointer;
+      border:none;
+      white-space:nowrap;
+    }
+
+    .btn-green-small{
+      width:auto;
+      padding:8px 10px;
+      border-radius:999px;
+      background:#2e7d32;   /* tmavě zelená pro návrat */
+      color:#fff;
+      font-weight:900;
+      font-size:13px;
+      line-height:1;
+      cursor:pointer;
+      border:none;
+      white-space:nowrap;
+    }
+
+
+    .btn-customer-small{
+      width:auto;
+      padding:8px 10px;
+      border-radius:999px;
+      background:#455a64;   /* tmavě šedo-modrá */
+      color:#fff;
+      font-weight:900;
+      font-size:13px;
+      line-height:1;
+      cursor:pointer;
+      border:none;
+      white-space:nowrap;
+    }
+
+    /* ===== SUMMARY ACTIONS (buttons row) ===== */
+    .summary-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+
+    .btn-action{
+      width:auto;              /* přebije globální button { width:100% } */
+      padding:12px 14px;
+      border-radius:12px;
+      font-weight:900;
+      border:none;
+      cursor:pointer;
+      color:#fff;
+    }
+
+    .btn-blue{ background:#0078d4; }
+    .btn-green-light{ background:#43a047; } /* světle zelená */
+    .btn-green-dark{ background:#1b5e20; }  /* tmavě zelená */
+
+    /* ===== HEADER ROW (title + right action) ===== */
+    .header-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:8px; /* místo marginu na tabActions */
+    }
+
+    .header-row .title{
+      margin:0;          /* h2 defaultně má margin, zrušíme */
+      padding:0;
+      font-size:22px;    /* klidně uprav dle chuti */
+      line-height:1.2;
+    }
+
+    /* wrapper pro akce vpravo */
+    .tab-actions{
+      display:flex;
+      align-items:center;
+    }
+
+    /* malé červené tlačítko */
+    .btn-danger-small{
+      width:auto;                 /* nepřebírá 100% width z globálního button */
+      padding:8px 10px;
+      border-radius:999px;
+      background:#c62828;
+      color:#fff;
+      font-weight:900;
+      font-size:13px;
+      line-height:1;
+      cursor:pointer;
+      border:none;
+      white-space:nowrap;
+    }
+
     .summary-bar{
       display:flex;
       justify-content:space-between;
@@ -137,6 +246,26 @@
         align-items:flex-end;
       }
     }
+    /* ===== CUSTOMER MODE ===== */
+    body.customer-mode .base{
+      display:none;           /* skryje černé ceny u položek */
+    }
+
+    body.customer-mode .summary-bar > div:first-child{
+      display:none;           /* skryje "Celkem: (černé)" nahoře */
+    }
+
+    /* v customer mode schováme sloupec "Základ" a "Přirážka %" v souhrn tabulce */
+    body.customer-mode .col-base,
+    body.customer-mode .col-pct{
+      display:none;
+    }
+
+    /* zvýraznění, že je režim zapnutý (volitelné) */
+    body.customer-mode .btn-customer-small{
+      background:#2e7d32;     /* zelená = aktivní */
+    }
+
   </style>
 </head>
 
@@ -145,11 +274,28 @@
     <div class="tabs" id="tabs"></div>
 
     <div class="content">
-      <h2 id="title"></h2>
+      <div class="header-row">
+        <h2 id="title" class="title"></h2>
+  
+        <!-- Delete current tab button (visible only for normal lists) -->
+        <div id="tabActions" class="tab-actions" style="display:none;">
+          <button id="deleteTabBtn" class="btn-danger-small" type="button" title="Smazat záložku">
+            🗑 Smazat
+          </button>
+          <button id="doneTabBtn" class="btn-grey-small" type="button" title="Označit seznam jako hotový">
+            ✅ Hotovo
+          </button>
+          <button id="customerBtn" class="btn-customer-small" type="button" title="Zobrazí pouze cenu pro zákazníka">
+            👁 Cena
+          </button>
+
+        </div>
+     </div>
+
 
       <div class="summary-bar">
         <div>Celkem: <span id="total">0.00</span> Kč</div>
-        <div><small>S přirážkou: <span id="totalWith">0.00</span> Kč</small></div>
+        <div><small><span id="totalWithLabel">Cena celkem:</span> <span id="totalWith">0.00</span> Kč</small></div>
       </div>
 
       <!-- LIST VIEW -->
@@ -158,7 +304,7 @@
         <input id="itemName" placeholder="Název položky" />
         <input id="qty" type="number" value="1" min="1" />
         <input id="price" type="number" step="0.01" placeholder="Cena / ks" />
-        <input id="pct" type="number" step="0.01" value="0" placeholder="Přirážka %" />
+        <input id="pct" type="number" step="0.01" placeholder="Přirážka %" />
         <input id="note" placeholder="Poznámka" />
         <button onclick="addItem()">Přidat položku</button>
 
@@ -167,7 +313,13 @@
 
       <!-- SUMMARY -->
       <div id="summaryView" style="display:none;">
-        <button onclick="exportCSV()">Export CSV</button>
+        <div class="summary-actions">
+          <button onclick="exportCSV()" type="button" class="btn-action btn-blue">Export CSV</button>
+          <button onclick="exportJSON()" type="button" class="btn-action btn-green-light">Export JSON</button>
+          <button onclick="triggerImportJSON()" type="button" class="btn-action btn-green-dark">Import JSON</button>
+          <input id="importJsonFile" type="file" accept="application/json,.json" style="display:none" />
+        </div>
+
         <div style="overflow:auto;">
           <table>
             <thead>
@@ -175,7 +327,11 @@
                 <th>Seznam</th>
                 <th>Položka</th>
                 <th>Datum</th>
-                <th class="num">Základ</th>
+                <th class="num">Množství</th>
+                <th class="num">Cena / ks</th>
+                <th class="num col-base">Základ</th>
+                <th class="num col-pct">Přirážka %</th>
+                <th>Poznámka</th>
                 <th class="num">S přirážkou</th>
               </tr>
             </thead>
@@ -207,7 +363,29 @@
       price: $("price"),
       pct: $("pct"),
       note: $("note"),
+      tabActions: $("tabActions"),
+      deleteTabBtn: $("deleteTabBtn"),
+      doneTabBtn: $("doneTabBtn"),
+      customerBtn: $("customerBtn"),
     };
+
+    const CUSTOMER_MODE_KEY = "customer_mode_v1";
+
+    function applyCustomerMode(on){
+      document.body.classList.toggle("customer-mode", !!on);
+      localStorage.setItem(CUSTOMER_MODE_KEY, on ? "1" : "0");
+    }
+
+    function toggleCustomerMode(){
+      const isOn = document.body.classList.contains("customer-mode");
+      applyCustomerMode(!isOn);
+    }
+
+    // inicializace po startu
+    applyCustomerMode(localStorage.getItem(CUSTOMER_MODE_KEY) === "1");
+
+    // klik na tlačítko
+    el.customerBtn.onclick = toggleCustomerMode;
 
     // Bezpečné načtení uložených dat + fallback
     let data = (() => {
@@ -228,12 +406,102 @@
       return new Date(d).toLocaleDateString("cs-CZ");
     }
 
+   /* ===== DELETE LIST (TAB) ===== */
+   async function deleteActiveList() {
+     if (data.active === SUMMARY) return;
+
+     if (!activeList) return;
+
+     // ochrana "Domů"
+     if (activeList.id === "home" || activeList.name === "Domů") return;
+
+     const ok = confirm("Jste si jistý, že chcete smazat celou záložku?");
+     if (!ok) return;
+
+     data.lists = data.lists.filter(x => x.id !== data.active);
+
+     // přepnutí na jiný seznam
+     if (data.lists.length > 0) {
+       data.active = data.lists[0].id;
+     } else {
+       data.lists = [{ id: "home", name: "Domů", items: [] }];
+       data.active = "home";
+     }
+
+     save();
+     render();
+   }
+
+   function updateDoneButton(activeList){
+     if (!el.doneTabBtn) return;
+
+     if (!activeList || data.active === SUMMARY) {
+       // v souhrnu tlačítko nedává smysl (stejně ho schováváš)
+       return;
+     }
+
+     if (activeList.done) {
+       el.doneTabBtn.textContent = "↩ Vrátit do Souhrnu";
+       el.doneTabBtn.classList.remove("btn-grey-small");
+       el.doneTabBtn.classList.add("btn-green-small");
+       el.doneTabBtn.title = "Vrátit záložku zpět do Souhrnu";
+     } else {
+       el.doneTabBtn.textContent = "✅ Hotovo";
+       el.doneTabBtn.classList.remove("btn-green-small");
+       el.doneTabBtn.classList.add("btn-grey-small");
+       el.doneTabBtn.title = "Označit seznam jako hotový";
+     }
+   }
+
+   /* ===== TOGGLE DONE (HOTOVO / VRÁTIT) ===== */
+   function toggleDoneActiveList() {
+
+     if (data.active === SUMMARY) return;
+
+     const l = data.lists.find(x => x.id === data.active);
+     if (!l) return;
+
+     // když není hotový -> potvrzení + označit jako hotový a posunout na konec
+     if (!l.done) {
+       const ok = confirm("Opravdu chcete odstranit položky ze Souhrnu?");
+       if (!ok) return;
+
+       l.done = true;
+
+       // posunout na konec pole
+       data.lists = data.lists.filter(x => x.id !== l.id);
+       data.lists.push(l);
+
+       updateDoneButton(l);
+     } else {
+       const okBack = confirm("Opravdu chcete vrátit záložku zpět do Souhrnu?");
+       if (!okBack) return;
+
+       // vrátit zpět do souhrnu (undo)
+       l.done = false;
+
+       // vrátit mezi "aktivní" – dáme ho na začátek
+       data.lists = data.lists.filter(x => x.id !== l.id);
+       data.lists.unshift(l);
+
+       updateDoneButton(l);
+     }
+
+     save();
+     render();
+   }
+
+
     /* ===== TABS ===== */
     function renderTabs() {
       const t = el.tabs;
       t.innerHTML = "";
 
-      data.lists.forEach((l) => {
+      const openLists = data.lists.filter(l => !l.done);
+      const doneLists = data.lists.filter(l => l.done);
+
+      // 1) ne-hotové seznamy
+      openLists.forEach((l) => {
         const d = document.createElement("div");
         d.className = "tab" + (data.active === l.id ? " active" : "");
         d.textContent = l.name;
@@ -241,12 +509,14 @@
         t.appendChild(d);
       });
 
+      // 2) Souhrn
       const s = document.createElement("div");
       s.className = "tab" + (data.active === SUMMARY ? " active" : "");
       s.textContent = "Souhrn";
       s.onclick = () => { data.active = SUMMARY; save(); render(); };
       t.appendChild(s);
 
+      // 3) +
       const a = document.createElement("div");
       a.className = "tab add";
       a.textContent = "+";
@@ -254,13 +524,24 @@
         const n = prompt("Název seznamu");
         if (n) {
           const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("id_" + Date.now());
-          data.lists.push({ id, name: n, items: [] });
+          data.lists.unshift({ id, name: n, items: [], done: false });
           data.active = id;
-          save(); render();
+          save();
+          render();
         }
       };
       t.appendChild(a);
+
+      // 4) hotové záložky až ZA "+"
+      doneLists.forEach((l) => {
+        const d = document.createElement("div");
+        d.className = "tab done" + (data.active === l.id ? " active" : "");
+        d.textContent = l.name;
+        d.onclick = () => { data.active = l.id; save(); render(); };
+        t.appendChild(d);
+      });
     }
+
 
     /* ===== ADD ITEM ===== */
     function addItem() {
@@ -275,7 +556,7 @@
         name: nm,
         qty: Number(el.qty.value) || 1,
         price: Number(el.price.value) || 0,
-        pct: Number(el.pct.value) || 0,
+        pct: el.pct.value === "" ? null : Number(el.pct.value),
         note: el.note.value || "",
         addedAt: new Date().toISOString()
       });
@@ -284,7 +565,7 @@
       el.itemName.value = "";
       el.qty.value = 1;
       el.price.value = "";
-      el.pct.value = 0;
+      el.pct.value = "";
       el.note.value = "";
 
       save();
@@ -308,28 +589,37 @@
       el.listView.style.display = (data.active === SUMMARY) ? "none" : "";
       el.summaryView.style.display = (data.active === SUMMARY) ? "" : "none";
 
+      // Show delete-tab button only for normal lists
+      el.tabActions.style.display = (data.active === SUMMARY) ? "none" : "";
+
       // Souhrn
       if (data.active === SUMMARY) {
+        const listsForSummary = data.lists.filter(l => !l.done);
         el.title.textContent = "Souhrn";
         el.summaryBody.innerHTML = "";
 
-        data.lists.forEach((l) => l.items.forEach((i) => {
+        listsForSummary.forEach((l) => l.items.forEach((i) => {
           const b = (i.qty || 0) * (i.price || 0);
           const w = b * (1 + (i.pct || 0) / 100);
 
-          el.summaryBody.innerHTML += `
-            <tr>
-              <td>${l.name}</td>
-              <td>${i.name}</td>
-              <td>${fmt(i.addedAt)}</td>
-              <td class="num">${b.toFixed(2)}</td>
-              <td class="num">${w.toFixed(2)}</td>
-            </tr>`;
+      el.summaryBody.innerHTML += `
+        <tr>
+          <td>${l.name}</td>
+          <td>${i.name}</td>
+          <td>${fmt(i.addedAt)}</td>
+          <td class="num">${(i.qty || 0)}</td>
+          <td class="num">${(i.price || 0).toFixed(2)}</td>
+          <td class="num col-base">${b.toFixed(2)}</td>
+          <td class="num col-pct">${(i.pct || 0).toFixed(2)}</td>
+          <td>${i.note || ""}</td>
+          <td class="num">${w.toFixed(2)}</td>
+        </tr>`;
+
         }));
 
         // Totály v souhrnu (zobrazíme součet přes všechny seznamy)
         let sumB = 0, sumW = 0;
-        data.lists.forEach((l) => l.items.forEach((i) => {
+        listsForSummary.forEach((l) => l.items.forEach((i) => {
           const b = (i.qty || 0) * (i.price || 0);
           const w = b * (1 + (i.pct || 0) / 100);
           sumB += b;
@@ -357,6 +647,7 @@
         el.list.innerHTML += `
           <li>
             <div class="item-left">
+
               <div class="item-name">${i.name}</div>
               <div class="item-date">${fmt(i.addedAt)}</div>
               <div class="item-note">${i.note || ""}</div>
@@ -377,17 +668,138 @@
 
     /* ===== CSV EXPORT (UTF‑8 BOM) ===== */
     function exportCSV() {
-      let csv = "\uFEFFSeznam;Položka;Datum;Základ;S přirážkou\n";
+      let csv = "\uFEFFSeznam;Položka;Datum;Základ;Přirážka %;Poznámka;S přirážkou\n";
       data.lists.forEach((l) => l.items.forEach((i) => {
         const b = (i.qty || 0) * (i.price || 0);
         const w = b * (1 + (i.pct || 0) / 100);
-        csv += `${l.name};${i.name};${fmt(i.addedAt)};${b};${w}\n`;
+        const esc = (v) => String(v ?? "").replaceAll(";", ",").replaceAll("\n", " ").replaceAll("\r", " ");
+        csv += `${esc(l.name)};${esc(i.name)};${fmt(i.addedAt)};${b};${(i.pct || 0)};${esc(i.note)};${w}\n`;
       }));
 
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
       a.download = "souhrn.csv";
       a.click();
+    }
+
+    // Hook delete tab button
+    el.deleteTabBtn.onclick = deleteActiveList
+    el.doneTabBtn.onclick = toggleDoneActiveList;
+
+    function exportJSON() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "zaloha.json";
+      a.click();
+    }
+
+    function triggerImportJSON() {
+      const inp = document.getElementById("importJsonFile");
+      inp.value = ""; // umožní vybrat stejný soubor znovu
+      inp.click();
+    }
+
+    document.getElementById("importJsonFile").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importJSONFromFile(f);
+    });
+
+    async function importJSONFromFile(file) {
+      try {
+        const text = await file.text();
+        const obj = JSON.parse(text);
+
+        // podpora více formátů: buď {data: {...}} nebo přímo {...}
+        const incoming = obj && obj.data ? obj.data : obj;
+ 
+        if (!incoming || !Array.isArray(incoming.lists)) {
+          alert("Neplatný JSON formát. Očekávám objekt s 'lists'.");
+          return;
+        }
+
+        const added = mergeData(incoming);
+        save();
+        render();
+
+        alert(`Import dokončen. Přidáno položek: ${added.items}, přidáno seznamů: ${added.lists}.`);
+      } catch (err) {
+        console.error(err);
+        alert("Import selhal. Soubor není validní JSON.");
+      }
+    }
+
+    /* Merge helper: sloučí incoming do data (dedupe) */
+    function mergeData(incoming) {
+      // map seznamů podle názvu (nejjednodušší a čitelné)
+      const byName = new Map(data.lists.map(l => [l.name, l]));
+      let addedLists = 0;
+      let addedItems = 0;
+
+      // index existujících položek pro dedupe
+      const existingKeys = new Set();
+      data.lists.forEach(l => l.items.forEach(it => existingKeys.add(itemKey(l.name, it))));
+
+      incoming.lists.forEach(inList => {
+        if (!inList || !inList.name) return;
+
+        let target = byName.get(inList.name);
+
+        // pokud seznam neexistuje, vytvoříme ho
+        if (!target) {
+          const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("id_" + Date.now() + "_" + Math.random().toString(16).slice(2));
+          target = { id, name: inList.name, items: [] };
+          data.lists.unshift(target); // nové seznamy vlevo (na začátek)
+          byName.set(target.name, target);
+          addedLists++;
+        }
+
+        // items merge
+        const items = Array.isArray(inList.items) ? inList.items : [];
+        items.forEach(it => {
+          const normalized = normalizeItem(it);
+          const k = itemKey(target.name, normalized);
+
+          if (existingKeys.has(k)) return;
+          existingKeys.add(k);
+
+          target.items.unshift(normalized); // nové položky nahoru
+          addedItems++;
+        });
+      });
+
+      return { lists: addedLists, items: addedItems };
+    }
+
+    function normalizeItem(it) {
+      // minimální normalizace + fallbacky (aby import nezbořil výpočty)
+      return {
+        name: String(it?.name ?? "").trim(),
+        qty: Number(it?.qty ?? 1) || 1,
+        price: Number(it?.price ?? 0) || 0,
+        pct: (it?.pct === null || it?.pct === undefined || it?.pct === "") ? null : (Number(it.pct) || 0),
+        note: String(it?.note ?? ""),
+        addedAt: it?.addedAt ? String(it.addedAt) : new Date().toISOString()
+      };
+    }
+
+    function itemKey(listName, it) {
+      // klíč pro dedupe – pokud chceš přísnější/volnější, upravíme
+      return [
+        listName,
+        it.name,
+        it.addedAt,
+        it.qty,
+        it.price,
+        it.pct ?? "",
+        it.note ?? ""
+      ].join("|");
     }
 
     // první render
