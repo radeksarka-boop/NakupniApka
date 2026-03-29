@@ -1,4 +1,4 @@
-const CACHE_NAME = "shopping-pwa-v1";
+const CACHE_NAME = "shopping-pwa-v2";
 const FILES_TO_CACHE = [
   "./",
   "./index.html",
